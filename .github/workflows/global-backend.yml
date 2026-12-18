@@ -2,13 +2,18 @@
 # Steps:
 name: Bootstrap Backend Pipeline - Update
 description: Update bootstrap for the global Terraform backend (S3, Lambda, OIDC) and stores backend configuration in AWS SSM Parameter Store.
+
 on:
   workflow_dispatch:
     inputs:
       region:
-        description: "Region to deploy to (i.e. us-east-1, eu-west-2, etc.)"
-        type: string
+        description: "Region to deploy to (i.e. us-east-1, us-east-2, etc.)"
         required: true
+        type: choice
+        default: "us-east-1"
+        options:
+          - us-east-1
+          - us-east-2
 
 permissions:
   id-token: write # Required for github oidc authentication with AWS
