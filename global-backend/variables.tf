@@ -6,14 +6,12 @@ variable "region" {
 variable "state_bucket_name" {
   description = "Name of the S3 bucket for Terraform state"
   type        = string
-}
-variable "state_table_name" {
-  description = "Name of the DynamoDB table for Terraform locks"
-  type        = string
+  default     = "state-bucket"
 }
 variable "lambda_code_bucket" {
   description = "The S3 bucket for lambda code zip files"
   type        = string
+  default     = "lambda-code-bucket"
 }
 variable "environment" {
   description = "Environment (dev, test, prod) for resources"

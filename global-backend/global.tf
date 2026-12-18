@@ -1,5 +1,9 @@
-# Remote State Backend with S3 & DynamoDB using modules
-# Github OIDC provider & roles
+# Global backend resources including:
+#   S3 state bucket
+#   lambda code buckets per environment
+#   OIDC provider (from module)
+#   OIDC roles per environment
+#   OIDC policies
 
 # state bucket
 module "s3_state_bucket" {
@@ -14,14 +18,12 @@ module "lambda_code_bucket_dev" {
   bucket_name = var.lambda_code_bucket
   environment = "dev"
 }
-
 # lambda code buckets test
 module "lambda_code_bucket_test" {
   source      = "../modules/s3"
   bucket_name = var.lambda_code_bucket
   environment = "test"
 }
-
 # lambda code buckets prod
 module "lambda_code_bucket_prod" {
   source      = "../modules/s3"
@@ -29,14 +31,7 @@ module "lambda_code_bucket_prod" {
   environment = "prod"
 }
 
-# locking table
-module "dynamodb_state_table" {
-  source           = "../modules/dynamodb"
-  state_table_name = var.state_table_name
-  environment      = var.environment
-}
-
-# create github oidc provider & 3 roles for terraform in all environments (dev, test, prod)
+# create github oidc provider & 4 roles for terraform in all environments (dev, test, prod, global)
 module "github-oidc-dev" {
   source  = "terraform-module/github-oidc-provider/aws"
   version = "2.2.1"
@@ -52,7 +47,11 @@ module "github-oidc-dev" {
     aws_iam_policy.terraform_containers_and_eks.arn,
     aws_iam_policy.terraform_iam_and_observability.arn
   ]
-  repositories = ["dtolbertcooke/*"] # allow ALL repos under my GitHub
+  repositories = [
+    "dtolbertcooke/Terraform-Serverless-API",
+    "dtolbertcooke/Terraform-VPC-Infrastructure",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster"
+  ]
 }
 module "github-oidc-test" {
   source  = "terraform-module/github-oidc-provider/aws"
@@ -69,7 +68,11 @@ module "github-oidc-test" {
     aws_iam_policy.terraform_containers_and_eks.arn,
     aws_iam_policy.terraform_iam_and_observability.arn
   ]
-  repositories      = ["dtolbertcooke/*"] # allow ALL repos under my GitHub
+  repositories = [
+    "dtolbertcooke/Terraform-Serverless-API",
+    "dtolbertcooke/Terraform-VPC-Infrastructure",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster"
+  ]
   oidc_provider_arn = module.github-oidc-dev.oidc_provider_arn
 }
 module "github-oidc-prod" {
@@ -87,12 +90,27 @@ module "github-oidc-prod" {
     aws_iam_policy.terraform_containers_and_eks.arn,
     aws_iam_policy.terraform_iam_and_observability.arn
   ]
-  repositories      = ["dtolbertcooke/*"] # allow ALL repos under my GitHub
+  repositories = [
+    "dtolbertcooke/Terraform-Serverless-API",
+    "dtolbertcooke/Terraform-VPC-Infrastructure",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster"
+  ]
   oidc_provider_arn = module.github-oidc-dev.oidc_provider_arn
 }
+module "github-oidc-global" {
+  source  = "terraform-module/github-oidc-provider/aws"
+  version = "2.2.1"
 
-
-
+  create_oidc_provider = false # only create provider once
+  create_oidc_role     = true
+  role_name            = "github-oidc-role-global"
+  github_thumbprint    = "6938fd4d98bab03faadb97b34396831e3780aea1"
+  oidc_role_attach_policies = [
+    aws_iam_policy.terraform_global_admin.arn
+  ]
+  repositories      = ["dtolbertcooke/Terraform-GLOBAL"]
+  oidc_provider_arn = module.github-oidc-dev.oidc_provider_arn
+}
 
 # OIDC policies to be used by all (dev, test, prod) github oidc roles
 # 1 - backend storage policy
@@ -149,9 +167,9 @@ resource "aws_iam_policy" "terraform_backend_storage" {
         Resource = "*"
       },
 
-      # DynamoDB state + app tables
+      # App tables
       {
-        Sid    = "TerraformDynamoDBStateAndApp"
+        Sid    = "TerraformDynamoDBApp"
         Effect = "Allow"
         Action = [
           "dynamodb:PutItem",
@@ -167,8 +185,7 @@ resource "aws_iam_policy" "terraform_backend_storage" {
         ]
         Resource = [
           "arn:aws:dynamodb:${var.region}:${var.aws_account_id}:table/fruit-api-lock-table-${var.environment}",
-          "arn:aws:dynamodb:${var.region}:${var.aws_account_id}:table/fruit-api-table-*",
-          "arn:aws:dynamodb:${var.region}:${var.aws_account_id}:table/${module.dynamodb_state_table.state_table_name}"
+          "arn:aws:dynamodb:${var.region}:${var.aws_account_id}:table/fruit-api-table-*"
         ]
       },
       {
@@ -193,8 +210,7 @@ resource "aws_iam_policy" "terraform_backend_storage" {
     ]
   })
 }
-
-# 2 - networking policy
+# 2 - networking policy and EKS launch templates
 resource "aws_iam_policy" "terraform_networking" {
   name = "terraform-networking"
   policy = jsonencode({
@@ -260,14 +276,20 @@ resource "aws_iam_policy" "terraform_networking" {
           "ec2:CreateTags",
           "ec2:DeleteFlowLogs",
           "ec2:CreateFlowLogs",
-          "ec2:DescribeFlowLogs"
+          "ec2:DescribeFlowLogs",
+
+          "ec2:CreateLaunchTemplate",
+          "ec2:CreateLaunchTemplateVersion",
+          "ec2:DeleteLaunchTemplate",
+          "ec2:DeleteLaunchTemplateVersions",
+          "ec2:DescribeLaunchTemplates",
+          "ec2:DescribeLaunchTemplateVersions"
         ]
         Resource = "*"
       }
     ]
   })
 }
-
 # 3 - serverless policy
 resource "aws_iam_policy" "terraform_compute_serverless" {
   name = "terraform-compute-serverless"
@@ -329,7 +351,6 @@ resource "aws_iam_policy" "terraform_compute_serverless" {
     ]
   })
 }
-
 # 4 - containerization policy
 resource "aws_iam_policy" "terraform_containers_and_eks" {
   name = "terraform-containers-and-eks"
@@ -416,7 +437,7 @@ resource "aws_iam_policy" "terraform_containers_and_eks" {
         Resource = "*"
       },
 
-      # EC2 describe for EKS networking (if you ever tighten ec2:Describe* above)
+      # EC2 describe for EKS networking
       {
         Sid    = "EC2DescribeForEKS"
         Effect = "Allow"
@@ -453,7 +474,6 @@ resource "aws_iam_policy" "terraform_containers_and_eks" {
     ]
   })
 }
-
 # 5 - IAM & Obesrvability policy
 resource "aws_iam_policy" "terraform_iam_and_observability" {
   name = "terraform-iam-and-observability"
@@ -482,7 +502,9 @@ resource "aws_iam_policy" "terraform_iam_and_observability" {
           "iam:TagRole",
           "iam:TagPolicy",
           "iam:ListRolePolicies",
-          "iam:ListAttachedRolePolicies"
+          "iam:ListAttachedRolePolicies",
+          "iam:ListPolicyVersions"
+
         ]
         Resource = [
           "arn:aws:iam::${var.aws_account_id}:role/*",
@@ -516,7 +538,8 @@ resource "aws_iam_policy" "terraform_iam_and_observability" {
         Action = [
           "iam:CreateOpenIDConnectProvider",
           "iam:DeleteOpenIDConnectProvider",
-          "iam:GetOpenIDConnectProvider"
+          "iam:GetOpenIDConnectProvider",
+          "iam:TagOpenIDConnectProvider"
         ]
         Resource = "arn:aws:iam::${var.aws_account_id}:oidc-provider/*"
       },
@@ -612,4 +635,129 @@ resource "aws_iam_policy" "terraform_iam_and_observability" {
     ]
   })
 }
+# 6 - Global admin policy
+resource "aws_iam_policy" "terraform_global_admin" {
+  name        = "terraform-global-admin"
+  description = "Least-privilege permissions for managing global Terraform backend, OIDC roles, and SSM config"
 
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      # 1. Manage S3 State Bucket (including .tflock files) & Lambda Artifact Buckets
+      {
+        Sid    = "ManageGlobalS3Buckets"
+        Effect = "Allow"
+        Action = [
+          "s3:CreateBucket",
+          "s3:DeleteBucket",
+          "s3:ListBucket",
+          "s3:GetBucketLocation",
+          "s3:GetBucketVersioning",
+          "s3:PutBucketVersioning",
+          "s3:GetBucketPolicy",
+          "s3:PutBucketPolicy",
+          "s3:DeleteBucketPolicy",
+          "s3:GetEncryptionConfiguration",
+          "s3:PutEncryptionConfiguration",
+          "s3:GetBucketPublicAccessBlock",
+          "s3:PutBucketPublicAccessBlock",
+          "s3:GetLifecycleConfiguration",
+          "s3:PutLifecycleConfiguration",
+          "s3:GetBucketLogging",
+          "s3:GetBucketCORS",
+          "s3:GetBucketAcl",
+          "s3:GetAccelerateConfiguration",
+          "s3:GetBucketTagging",
+          "s3:PutBucketTagging",
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:GetObjectTagging",
+          "s3:PutObject",
+          "s3:DeleteObject"
+        ]
+        Resource = [
+          "arn:aws:s3:::${module.s3_state_bucket.bucket_name}",
+          "arn:aws:s3:::${module.s3_state_bucket.bucket_name}/*",
+          "arn:aws:s3:::${module.lambda_code_bucket_dev.bucket_name}",
+          "arn:aws:s3:::${module.lambda_code_bucket_dev.bucket_name}/*",
+          "arn:aws:s3:::${module.lambda_code_bucket_test.bucket_name}",
+          "arn:aws:s3:::${module.lambda_code_bucket_test.bucket_name}/*",
+          "arn:aws:s3:::${module.lambda_code_bucket_prod.bucket_name}",
+          "arn:aws:s3:::${module.lambda_code_bucket_prod.bucket_name}/*"
+        ]
+      },
+
+      # 2. Manage GitHub OIDC Provider
+      {
+        Sid    = "ManageGitHubOIDCProvider"
+        Effect = "Allow"
+        Action = [
+          "iam:CreateOpenIDConnectProvider",
+          "iam:DeleteOpenIDConnectProvider",
+          "iam:GetOpenIDConnectProvider",
+          "iam:UpdateOpenIDConnectProviderThumbprint",
+          "iam:TagOpenIDConnectProvider",
+          "iam:ListOpenIDConnectProviders"
+        ]
+        Resource = "arn:aws:iam::${var.aws_account_id}:oidc-provider/https://githubusercontent.com"
+      },
+
+      # 3. Manage Global & Environment OIDC Roles and Policies
+      {
+        Sid    = "ManageOIDCRolesAndPolicies"
+        Effect = "Allow"
+        Action = [
+          "iam:CreateRole",
+          "iam:DeleteRole",
+          "iam:GetRole",
+          "iam:UpdateAssumeRolePolicy",
+          "iam:AttachRolePolicy",
+          "iam:DetachRolePolicy",
+          "iam:PutRolePolicy",
+          "iam:DeleteRolePolicy",
+          "iam:GetRolePolicy",
+          "iam:ListRolePolicies",
+          "iam:ListAttachedRolePolicies",
+          "iam:ListInstanceProfilesForRole",
+          "iam:TagRole",
+          "iam:CreatePolicy",
+          "iam:DeletePolicy",
+          "iam:GetPolicy",
+          "iam:GetPolicyVersion",
+          "iam:CreatePolicyVersion",
+          "iam:DeletePolicyVersion",
+          "iam:ListPolicyVersions",
+          "iam:TagPolicy"
+        ]
+        Resource = [
+          "arn:aws:iam::${var.aws_account_id}:role/github-oidc-role-*",
+          "arn:aws:iam::${var.aws_account_id}:policy/terraform-*"
+        ]
+      },
+
+      # 4. Publish & Read Global Backend Config in SSM Parameter Store
+      {
+        Sid    = "ManageGlobalSSMParameters"
+        Effect = "Allow"
+        Action = [
+          "ssm:PutParameter",
+          "ssm:GetParameter",
+          "ssm:GetParameters",
+          "ssm:DeleteParameter",
+          "ssm:DescribeParameters",
+          "ssm:AddTagsToResource",
+          "ssm:ListTagsForResource"
+        ]
+        Resource = "arn:aws:ssm:${var.region}:${var.aws_account_id}:parameter/tf/global-backend/*"
+      },
+
+      # 5. Basic Account Introspection for Terraform AWS Provider
+      {
+        Sid      = "CallerIdentity"
+        Effect   = "Allow"
+        Action   = ["sts:GetCallerIdentity"]
+        Resource = "*"
+      }
+    ]
+  })
+}
