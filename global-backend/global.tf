@@ -672,6 +672,7 @@ resource "aws_iam_policy" "terraform_global_admin" {
           "s3:GetBucketWebsite",
           "s3:GetBucketObjectLockConfiguration",
           "s3:GetBucketRequestPayment",
+          "s3:GetReplicationConfiguration",
           "s3:GetObject",
           "s3:GetObjectVersion",
           "s3:GetObjectTagging",
@@ -690,7 +691,7 @@ resource "aws_iam_policy" "terraform_global_admin" {
         ]
       },
 
-      # 2. Manage GitHub OIDC Provider
+      # 2. Manage GitHub OIDC Provider (Fixed hostname: token.actions.githubusercontent.com)
       {
         Sid    = "ManageGitHubOIDCProvider"
         Effect = "Allow"
@@ -702,7 +703,7 @@ resource "aws_iam_policy" "terraform_global_admin" {
           "iam:TagOpenIDConnectProvider",
           "iam:ListOpenIDConnectProviders"
         ]
-        Resource = "arn:aws:iam::${var.aws_account_id}:oidc-provider/githubusercontent.com"
+        Resource = "arn:aws:iam::${var.aws_account_id}:oidc-provider/token.actions.githubusercontent.com"
       },
 
       # 3. Manage Global & Environment OIDC Roles and Policies
