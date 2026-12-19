@@ -48,9 +48,15 @@ module "github-oidc-dev" {
     aws_iam_policy.terraform_iam_and_observability.arn
   ]
   repositories = [
-    "dtolbertcooke/Terraform-Serverless-API",
-    "dtolbertcooke/Terraform-VPC-Infrastructure",
-    "dtolbertcooke/Terraform-Kubernetes-Cluster"
+    "dtolbertcooke/Terraform-Serverless-API:environment:dev",
+    "dtolbertcooke/Terraform-Serverless-API:environment:test",
+    "dtolbertcooke/Terraform-Serverless-API:environment:prod",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:dev",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:test",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:prod",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:dev",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:test",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:prod"
   ]
 }
 module "github-oidc-test" {
@@ -69,9 +75,15 @@ module "github-oidc-test" {
     aws_iam_policy.terraform_iam_and_observability.arn
   ]
   repositories = [
-    "dtolbertcooke/Terraform-Serverless-API",
-    "dtolbertcooke/Terraform-VPC-Infrastructure",
-    "dtolbertcooke/Terraform-Kubernetes-Cluster"
+    "dtolbertcooke/Terraform-Serverless-API:environment:dev",
+    "dtolbertcooke/Terraform-Serverless-API:environment:test",
+    "dtolbertcooke/Terraform-Serverless-API:environment:prod",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:dev",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:test",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:prod",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:dev",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:test",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:prod"
   ]
   oidc_provider_arn = module.github-oidc-dev.oidc_provider_arn
 }
@@ -91,9 +103,15 @@ module "github-oidc-prod" {
     aws_iam_policy.terraform_iam_and_observability.arn
   ]
   repositories = [
-    "dtolbertcooke/Terraform-Serverless-API",
-    "dtolbertcooke/Terraform-VPC-Infrastructure",
-    "dtolbertcooke/Terraform-Kubernetes-Cluster"
+    "dtolbertcooke/Terraform-Serverless-API:environment:dev",
+    "dtolbertcooke/Terraform-Serverless-API:environment:test",
+    "dtolbertcooke/Terraform-Serverless-API:environment:prod",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:dev",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:test",
+    "dtolbertcooke/Terraform-VPC-Infrastructure:environment:prod",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:dev",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:test",
+    "dtolbertcooke/Terraform-Kubernetes-Cluster:environment:prod"
   ]
   oidc_provider_arn = module.github-oidc-dev.oidc_provider_arn
 }
