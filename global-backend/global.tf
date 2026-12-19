@@ -699,7 +699,7 @@ resource "aws_iam_policy" "terraform_global_admin" {
           "iam:TagOpenIDConnectProvider",
           "iam:ListOpenIDConnectProviders"
         ]
-        Resource = "arn:aws:iam::${var.aws_account_id}:oidc-provider/https://githubusercontent.com"
+        Resource = "arn:aws:iam::${var.aws_account_id}:oidc-provider/githubusercontent.com"
       },
 
       # 3. Manage Global & Environment OIDC Roles and Policies
