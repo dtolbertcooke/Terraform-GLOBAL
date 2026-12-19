@@ -189,9 +189,12 @@ resource "aws_iam_policy" "terraform_backend_storage" {
         ]
       },
       {
-        Sid      = "TerraformDynamoDBCreateTables"
-        Effect   = "Allow"
-        Action   = ["dynamodb:CreateTable"]
+        Sid    = "TerraformDynamoDBCreateTables"
+        Effect = "Allow"
+        Action = [
+          "dynamodb:CreateTable",
+          "dynamodb:DeleteTable"
+        ]
         Resource = "*"
       },
 
@@ -309,6 +312,7 @@ resource "aws_iam_policy" "terraform_compute_serverless" {
           "lambda:GetPolicy",
           "lambda:ListVersionsByFunction",
           "lambda:AddPermission",
+          "lambda:RemovePermission",
           "lambda:TagResource",
           "lambda:GetFunctionCodeSigningConfig"
         ]
@@ -340,6 +344,7 @@ resource "aws_iam_policy" "terraform_compute_serverless" {
         Effect = "Allow"
         Action = [
           "application-autoscaling:RegisterScalableTarget",
+          "application-autoscaling:DeregisterScalableTarget",
           "application-autoscaling:PutScalingPolicy",
           "application-autoscaling:DeleteScalingPolicy",
           "application-autoscaling:DescribeScalingPolicies",
